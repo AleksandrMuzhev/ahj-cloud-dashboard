@@ -1,0 +1,184 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f2f5;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+    margin-bottom: 24px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.instances-panel,
+.worklog-panel {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+}
+
+.instances-panel h2,
+.worklog-panel h2 {
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 16px;
+}
+
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.btn-primary {
+    background: #007bff;
+    color: white;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.btn-primary:hover {
+    background: #0056b3;
+}
+
+.btn-success {
+    background: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background: #218838;
+}
+
+.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-danger:hover {
+    background: #c82333;
+}
+
+.btn-warning {
+    background: #ffc107;
+    color: #333;
+}
+
+.btn-warning:hover {
+    background: #e0a800;
+}
+
+.instance-item {
+    background: white;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.instance-id {
+    font-size: 12px;
+    color: #999;
+    font-family: monospace;
+}
+
+.instance-status {
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.instance-status.running {
+    background: #d4edda;
+    color: #155724;
+}
+
+.instance-status.stopped {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.instance-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.instance-actions button {
+    padding: 4px 8px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.worklog-item {
+    padding: 8px 12px;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+}
+
+.worklog-item .time {
+    color: #999;
+    font-size: 11px;
+}
+
+.worklog-item .event {
+    color: #333;
+}
+
+.worklog-item .event.created {
+    color: #28a745;
+}
+
+.worklog-item .event.started {
+    color: #007bff;
+}
+
+.worklog-item .event.stopped {
+    color: #ffc107;
+}
+
+.worklog-item .event.removed {
+    color: #dc3545;
+}
+
+.worklog-item .event.received {
+    color: #6c757d;
+}
+
+.loading {
+    text-align: center;
+    color: #999;
+    padding: 20px;
+}
