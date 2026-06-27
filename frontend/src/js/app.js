@@ -1,6 +1,8 @@
 class CloudDashboard {
     constructor() {
-        this.apiUrl = 'http://localhost:3000';
+        this.apiUrl = window.location.hostname === 'localhost'
+            ? 'http://localhost:3000'
+            : 'https://ваш-сервер.onrender.com';
         this.instances = [];
         this.eventSource = null;
         this.init();
@@ -26,6 +28,7 @@ class CloudDashboard {
     connectSSE() {
         this.eventSource = new EventSource(`${this.apiUrl}/sse`);
 
+        // Подписываемся на отдельные события
         this.eventSource.addEventListener('message', (event) => {
             try {
                 const data = JSON.parse(event.data);
@@ -36,40 +39,97 @@ class CloudDashboard {
             }
         });
 
+        this.eventSource.addEventListener('received', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                this.addWorklog({ info: 'received', ...data });
+            } catch (e) {
+                console.error('SSE parse error:', e);
+            }
+        });
+
+        this.eventSource.addEventListener('created', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                this.handleCreated(data);
+            } catch (e) {
+                console.error('SSE parse error:', e);
+            }
+        });
+
+        this.eventSource.addEventListener('started', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                this.handleStarted(data);
+            } catch (e) {
+                console.error('SSE parse error:', e);
+            }
+        });
+
+        this.eventSource.addEventListener('stopped', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                this.handleStopped(data);
+            } catch (e) {
+                console.error('SSE parse error:', e);
+            }
+        });
+
+        this.eventSource.addEventListener('removed', (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                this.handleRemoved(data);
+            } catch (e) {
+                console.error('SSE parse error:', e);
+            }
+        });
+
         this.eventSource.onerror = (error) => {
             console.error('SSE error:', error);
-            // Reconnect after 5 seconds
             setTimeout(() => this.connectSSE(), 5000);
         };
     }
 
     handleSSEEvent(data) {
-        // Добавляем в лог
         this.addWorklog(data);
 
-        // Обновляем состояние инстанса
-        if (data.id) {
+        if (data.id && data.state) {
             const instance = this.instances.find(i => i.id === data.id);
             if (instance) {
-                if (data.info === 'Create command') {
-                    // Создание инстанса
-                } else if (data.state) {
-                    instance.state = data.state;
-                    this.renderInstances();
-                } else if (data.info === 'Remove command') {
-                    this.instances = this.instances.filter(i => i.id !== data.id);
-                    this.renderInstances();
-                }
-            } else if (data.state) {
-                // Новый инстанс
-                this.instances.push({
-                    id: data.id,
-                    state: data.state,
-                    timestamp: data.timestamp
-                });
+                instance.state = data.state;
                 this.renderInstances();
             }
         }
+    }
+
+    handleCreated(data) {
+        this.addWorklog({ info: 'created', id: data.id, timestamp: data.timestamp });
+        // Ждём, пока инстанс появится в списке
+        setTimeout(() => this.loadInstances(), 1000);
+    }
+
+    handleStarted(data) {
+        this.addWorklog({ info: 'started', id: data.id, timestamp: data.timestamp });
+        const instance = this.instances.find(i => i.id === data.id);
+        if (instance) {
+            instance.state = 'running';
+            this.renderInstances();
+        }
+    }
+
+    handleStopped(data) {
+        this.addWorklog({ info: 'stopped', id: data.id, timestamp: data.timestamp });
+        const instance = this.instances.find(i => i.id === data.id);
+        if (instance) {
+            instance.state = 'stopped';
+            this.renderInstances();
+        }
+    }
+
+    handleRemoved(data) {
+        this.addWorklog({ info: 'removed', id: data.id, timestamp: data.timestamp });
+        this.instances = this.instances.filter(i => i.id !== data.id);
+        this.renderInstances();
     }
 
     addWorklog(data) {
@@ -81,8 +141,8 @@ class CloudDashboard {
             ? new Date(data.timestamp).toLocaleTimeString()
             : new Date().toLocaleTimeString();
 
-        const eventType = data.info || data.state || 'unknown';
-        const eventText = data.info || data.state || 'Unknown event';
+        const eventType = data.info || 'unknown';
+        const eventText = data.info || 'Unknown event';
 
         item.innerHTML = `
             <span class="event ${eventType.toLowerCase()}">${eventText}</span>
@@ -91,7 +151,6 @@ class CloudDashboard {
 
         container.prepend(item);
 
-        // Ограничиваем количество записей в логе
         while (container.children.length > 100) {
             container.removeChild(container.lastChild);
         }
@@ -114,7 +173,7 @@ class CloudDashboard {
             const result = await response.json();
             console.log('Create result:', result);
             this.addWorklog({
-                info: 'Create command sent',
+                info: 'create command sent',
                 timestamp: Date.now()
             });
         } catch (error) {
@@ -123,11 +182,11 @@ class CloudDashboard {
     }
 
     async changeState(id, action) {
-        const ws = new WebSocket('ws://localhost:3000');
+        const ws = new WebSocket(this.apiUrl.replace('http', 'ws'));
         ws.onopen = () => {
             ws.send(JSON.stringify({ id }));
             this.addWorklog({
-                info: `${action} command sent for ${id}`,
+                info: `${action} command sent for ${id.substring(0, 8)}...`,
                 timestamp: Date.now()
             });
         };
@@ -141,12 +200,12 @@ class CloudDashboard {
 
     async deleteInstance(id) {
         try {
-            const response = await fetch(`${this.apiUrl}/?id=${id}`, {
+            const response = await fetch(`${this.apiUrl}/${id}`, {
                 method: 'DELETE'
             });
             if (response.ok) {
                 this.addWorklog({
-                    info: `Delete command sent for ${id}`,
+                    info: `delete command sent for ${id.substring(0, 8)}...`,
                     timestamp: Date.now()
                 });
                 this.instances = this.instances.filter(i => i.id !== id);
@@ -192,7 +251,6 @@ class CloudDashboard {
             container.appendChild(item);
         });
 
-        // Привязываем обработчики
         container.querySelectorAll('[data-action]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const action = btn.dataset.action;

@@ -36,7 +36,8 @@ app.get("/sse", (request, response) => {
   });
 
   store.listen((item) => {
-    response.write("event: message\n");
+    const eventName = item.info || 'message';
+    response.write(`event: ${eventName}\n`);
     response.write(`data: ${JSON.stringify(item)}\n\n`);
   });
 
@@ -50,7 +51,7 @@ app.post("/", async (request, response) => {
   const id = crypto.randomUUID();
   const log = {
     id,
-    info: "Create command",
+    info: "received",
     timestamp: store.getTimestamp(),
   };
 
@@ -68,8 +69,8 @@ app.post("/", async (request, response) => {
     .end();
 });
 
-app.delete("/", (request, response) => {
-  const { id } = request.query;
+app.delete("/:id", (request, response) => {
+  const { id } = request.params;
 
   const instance = store.instances.find((instance) => instance.id === id);
   if (!instance) {

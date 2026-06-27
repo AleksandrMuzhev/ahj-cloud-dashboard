@@ -5,14 +5,15 @@ class Store {
   }
 
   getTimestamp() {
-    return `${new Date().toLocaleTimeString()} ${new Date().toLocaleDateString()}`;
+    return new Date().toISOString();
   }
 
   addInstance(instance) {
     this.instances.push(instance);
     const logData = {
       id: instance.id,
-      info: "Created",
+      state: instance.state,
+      info: "created",
       timeStamp: this.getTimestamp(),
     };
     this.sendEvent(logData);
@@ -38,6 +39,7 @@ class Store {
 
     const logData = {
       id,
+      state: newState,
       info,
       timeStamp: this.getTimestamp(),
     };
